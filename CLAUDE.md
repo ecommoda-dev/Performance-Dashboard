@@ -13,7 +13,7 @@
 (**الإلغاءات والمرتجعات**) بيفكّ كارت «إلغاءات ومرتجعات» لأسباب من ميتافيلدي الأوردر،
 بالعدد وبالقيمة، على المرحلة والمحافظة والمنطقة.
 **مين بيستخدمها:** إدارة · حسابات
-**الإصدار:** Worker `v3.8.1` · الواجهة `v3.21.0` ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v3.9.0` · الواجهة `v3.21.0` ← الاتنين مستقلين، طبيعي يختلفوا
 (اتصادفوا على نفس الرقم في تعديلين سابقين بس — مش قاعدة، وافترقوا تاني في 01-09-2026)
 
 ## بصمة المهارات
@@ -22,11 +22,14 @@
 |---|---|
 | ecommoda-worker-builder | v3.7.0 |
 | ecommoda-html-builder | v6.3.0 |
-| ecommoda-constants | v3.1.0 |
+| ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) |
 | ecommoda-dashboard-builder | v3.3.0 |
 | ecommoda-order-lifecycle | v1.2.0 |
+| shopify-graphql-helper | v3.4.0 (§1B ترقية 2026-10 فقط — باقي البنود ماتراجعتش) |
 
-آخر مطابقة: 24-09-2026 · `index.js` v3.8.1 · `index.html` v3.21.0
+آخر مطابقة: 27-12-2026 · `index.js` v3.9.0 · `index.html` v3.21.0
+✅ `ExchangeLineItem.lineItem` (deprecated على 2026-10 — الـ Shopify MCP بيرفضه) اتنقل لـ `lineItems { id }`
+في `fetchStage2` (27-12-2026 · `CACHE_VERSION` v14).
 🔴 معلّقة: **خطوة (ج) من G-13** — `orderCycleRows[]` (مصفوفة صف لكل دورة جنب
 المربع، `classification-rules.md` §9-ب). مؤجّلة بقرار. من غيرها المربع الواحد
 بيفضل بيوصف **أحدث دورة بس**، والدورة الأقدم المكتملة مش ظاهرة في أي KPI —
@@ -102,11 +105,11 @@ Build watch paths : * (الافتراضي) — لسه متضيّقتش
 ```
 LINE_ITEMS_PAGE 25 · RETURNS_PAGE 10 · RETURN_LINES_PAGE 25
 EXCHANGE_LINES_PAGE 20 · STAGE1_PAGE_SIZE 250 · STAGE2_BATCH_SIZE 10
-CACHE_VERSION v13 · MAX_CACHE_BYTES 24MB
+CACHE_VERSION v14 · MAX_CACHE_BYTES 24MB
 كاش: TTL متدرّج (ttlFor) — نطاق فيه النهارده = 900 ثانية · قفل من ٤٥ يوم أو أقل
      = 21600 ثانية (6 ساعات) · أقدم من ٤٥ يوم = 86400 ثانية (24 ساعة). عمره ما
      يبقى دائم (كان كذلك قبل 30-08-2026 — شوف قرارات معتمدة تحت).
-مفاتيح KV: dash:performance_dashboard:v13:data|meta:<from>:<to>
+مفاتيح KV: dash:performance_dashboard:v14:data|meta:<from>:<to>
            ⚠️ المفتاح دايمًا **شهر تقويمي كامل** لما الفترة تعدّي حدود شهر
            (2026-08-01:2026-08-31)، عشان "أغسطس" و"آخر ٣٠ يوم" و"آخر ٧ أيام"
            يقروا نفس المفتاح. فترة قصيرة شهرها مش متكاش بتاخد مفتاحها هي.
@@ -118,6 +121,19 @@ CACHE_VERSION v13 · MAX_CACHE_BYTES 24MB
 > التفاصيل والدليل → `docs/performance-dashboard-data-contract-v2.1.0.md` §6.
 
 ## قرارات معتمدة
+
+- **🆕 ترقية Shopify Admin API `2026-01` → `2026-10` — 27-12-2026 (`index.js` v3.9.0).**
+  تغييرين: URL الـ GraphQL في `shopifyGQL` (commit الإصدار) + قبله commit إصلاح منفصل (يتنشر ويتختبر على
+  2026-01): `exchangeLineItems.nodes { lineItem { id } }` → `{ lineItems { id } }` في `fetchStage2` —
+  `ExchangeLineItem.lineItem` deprecated على 2026-10 والـ Shopify MCP بيرفضه (بيرجّع أول سطر بس)؛ كل سطر في
+  القايمة بيتعلّم بديل، ومع سطر واحد التصنيف نفسه بالظبط. `CACHE_VERSION` v13 → **v14** (قاعدة تغيير شكل
+  الاستعلام) — أول فتح لكل فترة بعد النشر هيسحب من شوبيفاي من الأول مرة واحدة. صفر تحريك لـ `MIN_WORKER_VERSION`.
+  كل وثائق GraphQL (٤) اتفحصت على 2026-10 بالـ probe — PASS **بعد** الهجرة (قبلها `fetchStage2` كان بيترفض
+  على الـ MCP)، والاستعلام الجديد اتشغّل قراءة حيّة (`first:10`). ⚠️ نسخة الاستعلام في
+  `docs/performance-dashboard-data-contract-v2.1.0.md` §6 لسه بـ `lineItem` (وثيقة عقد — ماتعدّلتش).
+  أوردر ملغي قبل الشحن بقى `FULFILLMENT_NOT_REQUIRED` بدل `UNFULFILLED` — `isCancelledOrRTO()`
+  بتسأل عن `FULFILLED` بس، فالتصنيف زي ما هو. الأداة قراءة فقط: مفيش `@idempotent` ولا
+  `changeFromQuantity` ولا فلتر ميتافيلد.
 
 - **🆕 الطبقة ٥ — الحارس الديناميكي لقيم اللوج + `check-log-values.mjs`
   المصلَّح — 24-09-2026 (`index.js` v3.8.1).** تنفيذ `ecommoda-worker-builder`

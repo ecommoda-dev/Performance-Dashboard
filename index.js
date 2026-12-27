@@ -254,9 +254,17 @@
 //      (الجدول مشترك على مستوى الستاك — مفيش CREATE TABLE هنا) — بعد الكتابة
 //      مش قبلها، ومفيش رفض كتابة أبدًا. الأداة دي مالهاش writeLogsBatch ولا
 //      أنكور تاني — `writeLog` هي المستهلك الوحيد.
+// v3.9.0 (27-12-2026): ترقية Shopify Admin API `2026-01` → `2026-10` (URL الـ GraphQL
+//   في shopifyGQL) + قبلها (commit fix منفصل): `ExchangeLineItem.lineItem` → `lineItems`
+//   في fetchStage2 — deprecated على 2026-10 والـ Shopify MCP بيرفضه؛ كل سطر في القايمة
+//   بيتعلّم بديل (مع سطر واحد النتيجة نفسها) → CACHE_VERSION v13 → v14 (شكل الاستعلام اتغيّر).
+//   كل وثائق GraphQL (٤) اتفحصت على 2026-10 (probe) — PASS بعد الهجرة دي، والاستعلام
+//   الجديد اتشغّل قراءة حيّة على الـ MCP. ⚠️ أوردر ملغي قبل الشحن بقى بيرجع
+//   displayFulfillmentStatus = FULFILLMENT_NOT_REQUIRED بدل UNFULFILLED —
+//   isCancelledOrRTO() بتسأل عن `FULFILLED` بس فالنتيجة زي ما هي (CANCELLED).
 //
-// skills: worker-builder v3.7.0 · constants v3.1.0 · dashboard-builder v3.1.0 ·
-//         order-lifecycle v1.2.0 — 24-09-2026
+// skills: worker-builder v3.7.0 · constants v6.5.0 · dashboard-builder v3.1.0 ·
+//         order-lifecycle v1.2.0 · graphql-helper v3.4.0 — 27-12-2026
 // ⚠️ البندان الكاسران في worker-builder v2.0.0 **مش منطبقين على الأداة دي**،
 //    واتأكدوا بالفحص مش بالافتراض:
 //    · «انتظار التأكيد بعد ميوتيشن غير متزامنة» — الأداة **قراءة فقط**، مفيش
@@ -272,7 +280,7 @@ const TOOL_NAME     = 'performance_dashboard';
 // get_config بيرجّعها — والواجهة بتقارنها بـ MIN_WORKER_VERSION عندها (**مش**
 // بـ TOOL_VERSION): السؤال هو «الـ Worker جديد كفاية؟» مش «النسختين متطابقتين؟»،
 // لأن الرقمين مستقلين بالتصميم هنا (html-builder v4.0.0 · Standards #29).
-const WORKER_VERSION = 'v3.8.1';
+const WORKER_VERSION = 'v3.9.0';
 const CACHE_VERSION = 'v14'; // v2(rows) → v3(buckets) → v4(fix assertion) → v5(+orderBoxes/orderRows) → v6(fix normalBucket + stageFromS2) → v7(RETURNS_PAGE 5→10, EXCHANGE_LINES_PAGE 10→20 — كانت بتوقف طلبات لأوردرات حقيقية) → v8(دورات R/E متعددة: قراءة أحدث دورة + حقل cycleNote في الصفوف) → v9(ttlFor متدرّج بدل كاش دائم على الفترات المقفولة — dashboard-builder v2.0.0) → v10(ROWS_MAX_DAYS: rows/orderRows بيتقصّوا فوق 45 يوم + rowsIncluded/rowsOmittedReason — boxes/orderBoxes فضلوا كاملين دايمًا) → v11(hasRE على كل صف أوردر — عشان الواجهة تحسب «كام أوردر فيه نشاط إرجاع/استبدال» لأي جزء من الفترة بعد التقسيم الشهري) → v12(prov/zone على كل صف — تاب المحافظات والمناطق؛ الحقلين على الصف مش مجمّعين في الـ payload عشان يتحسبوا لأي جزء من الفترة) → v13(reason/reasonField على كل صف — تاب الإلغاءات والمرتجعات؛ سبب واحد لكل أوردر مقروء من أي من الميتافيلدين بلا افتراض إن الحقل بيحدد الدلو) → v14(exchangeLineItems: `lineItem` → `lineItems` — شكل استعلام GraphQL اتغيّر · 2026-10)
 
 // الحدود دي منسوخة حرفياً من Data Contract v2 §6 — ممنوع تتغير من غير Data Contract جديد
@@ -564,7 +572,7 @@ async function getAccessToken(env) {
 async function shopifyGQL(env, token, query, variables = {}) {
   const shopDomain = String(env.SHOP_DOMAIN || '').replace(/\/$/, '');
   const resp = await fetch(
-    `https://${shopDomain}/admin/api/2026-01/graphql.json`,
+    `https://${shopDomain}/admin/api/2026-10/graphql.json`,
     {
       method: 'POST',
       headers: {
