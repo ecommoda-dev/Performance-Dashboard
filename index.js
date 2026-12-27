@@ -273,7 +273,7 @@ const TOOL_NAME     = 'performance_dashboard';
 // بـ TOOL_VERSION): السؤال هو «الـ Worker جديد كفاية؟» مش «النسختين متطابقتين؟»،
 // لأن الرقمين مستقلين بالتصميم هنا (html-builder v4.0.0 · Standards #29).
 const WORKER_VERSION = 'v3.8.1';
-const CACHE_VERSION = 'v13'; // v2(rows) → v3(buckets) → v4(fix assertion) → v5(+orderBoxes/orderRows) → v6(fix normalBucket + stageFromS2) → v7(RETURNS_PAGE 5→10, EXCHANGE_LINES_PAGE 10→20 — كانت بتوقف طلبات لأوردرات حقيقية) → v8(دورات R/E متعددة: قراءة أحدث دورة + حقل cycleNote في الصفوف) → v9(ttlFor متدرّج بدل كاش دائم على الفترات المقفولة — dashboard-builder v2.0.0) → v10(ROWS_MAX_DAYS: rows/orderRows بيتقصّوا فوق 45 يوم + rowsIncluded/rowsOmittedReason — boxes/orderBoxes فضلوا كاملين دايمًا) → v11(hasRE على كل صف أوردر — عشان الواجهة تحسب «كام أوردر فيه نشاط إرجاع/استبدال» لأي جزء من الفترة بعد التقسيم الشهري) → v12(prov/zone على كل صف — تاب المحافظات والمناطق؛ الحقلين على الصف مش مجمّعين في الـ payload عشان يتحسبوا لأي جزء من الفترة) → v13(reason/reasonField على كل صف — تاب الإلغاءات والمرتجعات؛ سبب واحد لكل أوردر مقروء من أي من الميتافيلدين بلا افتراض إن الحقل بيحدد الدلو)
+const CACHE_VERSION = 'v14'; // v2(rows) → v3(buckets) → v4(fix assertion) → v5(+orderBoxes/orderRows) → v6(fix normalBucket + stageFromS2) → v7(RETURNS_PAGE 5→10, EXCHANGE_LINES_PAGE 10→20 — كانت بتوقف طلبات لأوردرات حقيقية) → v8(دورات R/E متعددة: قراءة أحدث دورة + حقل cycleNote في الصفوف) → v9(ttlFor متدرّج بدل كاش دائم على الفترات المقفولة — dashboard-builder v2.0.0) → v10(ROWS_MAX_DAYS: rows/orderRows بيتقصّوا فوق 45 يوم + rowsIncluded/rowsOmittedReason — boxes/orderBoxes فضلوا كاملين دايمًا) → v11(hasRE على كل صف أوردر — عشان الواجهة تحسب «كام أوردر فيه نشاط إرجاع/استبدال» لأي جزء من الفترة بعد التقسيم الشهري) → v12(prov/zone على كل صف — تاب المحافظات والمناطق؛ الحقلين على الصف مش مجمّعين في الـ payload عشان يتحسبوا لأي جزء من الفترة) → v13(reason/reasonField على كل صف — تاب الإلغاءات والمرتجعات؛ سبب واحد لكل أوردر مقروء من أي من الميتافيلدين بلا افتراض إن الحقل بيحدد الدلو) → v14(exchangeLineItems: `lineItem` → `lineItems` — شكل استعلام GraphQL اتغيّر · 2026-10)
 
 // الحدود دي منسوخة حرفياً من Data Contract v2 §6 — ممنوع تتغير من غير Data Contract جديد
 const LINE_ITEMS_PAGE     = 25;   // lineItems(first: 25) — absolute max
@@ -736,7 +736,7 @@ async function fetchStage2(env, token, candidateIds) {
               }
               exchangeLineItems(first: ${EXCHANGE_LINES_PAGE}) {
                 pageInfo { hasNextPage }
-                nodes { lineItem { id } }
+                nodes { lineItems { id } }
               }
             }
           }
@@ -1034,12 +1034,16 @@ function computeBoxes(stage1Orders, stage2Map) {
       const exchangeLines = ret.exchangeLineItems?.nodes || [];
       const isExchange = exchangeLines.length > 0;
 
+      // 2026-10: `ExchangeLineItem.lineItem` deprecated (بيرجّع أول سطر بس) → `lineItems` (قايمة) — كل سطر
+      // مرتبط بيتعلّم بديل؛ مع سطر واحد النتيجة نفسها بالظبط.
       for (const el of exchangeLines) {
-        const lid = el.lineItem?.id;
-        if (!lid) continue;
-        const prev = replacementByLineId.get(lid);
-        if (!prev || (isSettled && prev !== 'settled')) {
-          replacementByLineId.set(lid, isSettled ? 'settled' : 'unsettled');
+        for (const li of (el.lineItems || [])) {
+          const lid = li?.id;
+          if (!lid) continue;
+          const prev = replacementByLineId.get(lid);
+          if (!prev || (isSettled && prev !== 'settled')) {
+            replacementByLineId.set(lid, isSettled ? 'settled' : 'unsettled');
+          }
         }
       }
 
