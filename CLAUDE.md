@@ -13,7 +13,7 @@
 (**الإلغاءات والمرتجعات**) بيفكّ كارت «إلغاءات ومرتجعات» لأسباب من ميتافيلدي الأوردر،
 بالعدد وبالقيمة، على المرحلة والمحافظة والمنطقة.
 **مين بيستخدمها:** إدارة · حسابات
-**الإصدار:** Worker `v3.10.0` · الواجهة `v3.21.0` ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v3.10.0` · الواجهة `v3.22.0` ← الاتنين مستقلين، طبيعي يختلفوا
 (اتصادفوا على نفس الرقم في تعديلين سابقين بس — مش قاعدة، وافترقوا تاني في 01-09-2026)
 
 ## بصمة المهارات
@@ -21,13 +21,17 @@
 | المهارة | الإصدار وقت آخر تعديل |
 |---|---|
 | ecommoda-worker-builder | v4.6.1 |
-| ecommoda-html-builder | v6.3.0 |
+| ecommoda-html-builder | v10.7.0 |
 | ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) |
 | ecommoda-dashboard-builder | v3.3.0 |
 | ecommoda-order-lifecycle | v1.2.0 |
 | shopify-graphql-helper | v3.4.0 (§1B ترقية 2026-10 فقط — باقي البنود ماتراجعتش) |
 
-آخر مطابقة: 28-12-2026 · `index.js` v3.10.0 (worker-builder بس) · `index.html` v3.21.0
+آخر مطابقة: 28-12-2026 · `index.js` v3.10.0 (worker-builder بس) · `index.html` v3.22.0 (html-builder v10.7.0)
+🟡 مؤجّلة بمانع (مش 🔴): **جداول التفاصيل الأربعة على `EcoTable`** (html-builder v10.5.0 · Standards #60) — الصفوف
+ممكن تعدّي آلاف (فترة ٤٥ يوم)، و`client` بيرسم كل الصفوف من غير صفحات (Standards #61 · حد ~٥٠٠)، و`server`
+محتاج endpoint صفحات في الـ Worker (`get_data` بيرجّع الشهر كله) = تعديل Worker. الجداول القديمة شغّالة زي ما هي
+(«عرض المزيد» كل ٥٠٠). جداول المحافظات/المناطق/الأسباب ملخصات بهيدر سطرين — مش محرّك.
 ✅ `ExchangeLineItem.lineItem` (deprecated على 2026-10 — الـ Shopify MCP بيرفضه) اتنقل لـ `lineItems { id }`
 في `fetchStage2` (27-12-2026 · `CACHE_VERSION` v14).
 🔴 معلّقة: **خطوة (ج) من G-13** — `orderCycleRows[]` (مصفوفة صف لكل دورة جنب
@@ -121,6 +125,21 @@ CACHE_VERSION v14 · MAX_CACHE_BYTES 24MB
 > التفاصيل والدليل → `docs/performance-dashboard-data-contract-v2.1.0.md` §6.
 
 ## قرارات معتمدة
+
+- **🆕 اللحاق بـ `html-builder` v6.3.0 → v10.7.0 — 28-12-2026 (`index.html` v3.22.0).** واجهة بحتة:
+  صفر تعديل في `index.js` · صفر `CACHE_VERSION` · `MIN_WORKER_VERSION` زي ما هو (3.8.0).
+  - **🔴 التوقيت (v9.0.0):** `toCairo` (+3 ثابتة) و`cairoNow` اتشالوا → بلوك `§CONFIG::time` بالحرف
+    (`cairoParts` · `cairoDateStr` · `addDays` — constants §13). `visibleRows`/`fmtRowDate` بقوا
+    `cairoDateStr(new Date(iso))`، و`formatTimeOnly` · الفترات السريعة · مربعات الشهور · سنين «شهر محدد» على `cairoParts`.
+    من 29-10-2026 أطراف الفترة كانت بتغلط ساعة (أوردرات ٢١:٠٠–٢٢:٠٠ UTC شتاءً على اليوم اللي بعده).
+  - **🔴 نافذة الإعدادات (#54):** `max-height` + هيدر/فوتر ثابتين + جسم بيتمرر. **🔴 #41:** `.toast-warning` اتعرّف.
+  - **🟡** فحص النظام بالعرض الموحّد (#55 — `diagRows` بيقرا `check`/`detail` بتوع الـ Worker ده) · مهلة 90 ث في
+    `apiRequest` (نفس توقيعها وعقد `err.step`) · الخروج التلقائي 60 د + `performLogout` من غير `confirm` (#52) ·
+    شاشة الدخول على القالب (#58/#59: اختيار سريع `perfdash_recent_users` · «الرقم السري» · شيل `.login-desc`/`#pinLabel` ·
+    ترتيب الرسالة · القفل حوالين `check_employee`/`get_employees`) · `--text-secondary`/`--text-muted` = `#4b5563` (#48).
+  - **مش منطبق:** Step 3C (قراءة فقط) · لينك المقاس #20 (مفيش SKU links) · السكانر · الهب.
+  - **فحص:** jsdom بـ Worker وهمي (دخول · موظف موقوف · التابات الخمسة · التفاصيل · الفحص · المهلة · خروج يدوي وتلقائي) — صفر أخطاء ·
+    `css-check` ✅ · `js-undef-check` نفس ١٠ إنذارات الأساس الكاذبة (getters/shorthand/`window.playBeep`) · `node --check` ✅.
 
 - **🆕 مواءمة `worker-builder` v3.7.0 → v4.6.1 — 28-12-2026 (`index.js` v3.10.0).** صفر تغيير في
   الحساب والكاش (`CACHE_VERSION` فضل v14) ولا في `MIN_WORKER_VERSION`:
@@ -1189,12 +1208,13 @@ index.html  blob SHA 15e3af845754036eb42875c594c1c6f127eff405
   لوحده = الواجهة بتعرض فترة وبتاخد 400 عليها. `get_config` بيرجّع القيمة
   و`checkWorkerVersion()` بتقارنها وبتحذّر — بس ده كشف، مش منع.
 - **🔴 أي مقارنة تواريخ في الواجهة لازم تبقى بتوقيت القاهرة.** الأداة كلها
-  بتشتغل بتقويم القاهرة: حدود الفترة (`cairoDateStr(cairoNow())`)، العمود
+  بتشتغل بتقويم القاهرة: حدود الفترة (`cairoDateStr()`)، العمود
   "التاريخ" (`fmtRowDate`)، ومربعات الشهور — و**شوبيفاي نفسها** بتفلتر
   `created_at:` بتوقيت المتجر (`Africa/Cairo`). `createdAt` جاي بـ `Z`، فـ
   `.slice(0, 10)` عليه بيدي **تاريخ UTC** — يوم مختلف لـ ٣ ساعات كل ليلة.
-  ده بالظبط اللي كسر `visibleRows()` من v3.5.0 لحد v3.7.0. الصيغة الصح:
-  `cairoDateStr(toCairo(iso))`. ⚠️ النموذج في
+  ده بالظبط اللي كسر `visibleRows()` من v3.5.0 لحد v3.7.0. الصيغة الصح
+  (من v3.22.0 — §13): `cairoDateStr(new Date(iso))`. ⛔ `toCairo` اتشالت؛ لو رجعت جنب
+  `cairoDateStr` القانونية = تحويل مرتين. ⚠️ النموذج في
   `ecommoda-html-builder/references/monthly-chunk-loading.md` §3 بيستخدم
   `.slice(0,10)` المجرّدة — **متنسخهاش هنا زي ما هي**.
 - **🔴 `STICK_ON` بتتقاس، مابتتكتبش.** أي رجوع لرقم ثابت (`const STICK_ON = 40`
