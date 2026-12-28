@@ -13,21 +13,21 @@
 (**الإلغاءات والمرتجعات**) بيفكّ كارت «إلغاءات ومرتجعات» لأسباب من ميتافيلدي الأوردر،
 بالعدد وبالقيمة، على المرحلة والمحافظة والمنطقة.
 **مين بيستخدمها:** إدارة · حسابات
-**الإصدار:** Worker `v3.9.0` · الواجهة `v3.21.0` ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v3.10.0` · الواجهة `v3.21.0` ← الاتنين مستقلين، طبيعي يختلفوا
 (اتصادفوا على نفس الرقم في تعديلين سابقين بس — مش قاعدة، وافترقوا تاني في 01-09-2026)
 
 ## بصمة المهارات
 
 | المهارة | الإصدار وقت آخر تعديل |
 |---|---|
-| ecommoda-worker-builder | v3.7.0 |
+| ecommoda-worker-builder | v4.6.1 |
 | ecommoda-html-builder | v6.3.0 |
 | ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) |
 | ecommoda-dashboard-builder | v3.3.0 |
 | ecommoda-order-lifecycle | v1.2.0 |
 | shopify-graphql-helper | v3.4.0 (§1B ترقية 2026-10 فقط — باقي البنود ماتراجعتش) |
 
-آخر مطابقة: 27-12-2026 · `index.js` v3.9.0 · `index.html` v3.21.0
+آخر مطابقة: 28-12-2026 · `index.js` v3.10.0 (worker-builder بس) · `index.html` v3.21.0
 ✅ `ExchangeLineItem.lineItem` (deprecated على 2026-10 — الـ Shopify MCP بيرفضه) اتنقل لـ `lineItems { id }`
 في `fetchStage2` (27-12-2026 · `CACHE_VERSION` v14).
 🔴 معلّقة: **خطوة (ج) من G-13** — `orderCycleRows[]` (مصفوفة صف لكل دورة جنب
@@ -67,7 +67,7 @@
 | `get_data` | GET/POST | ⚠️ (31-08-2026) `get_data` و`get_meta` بيرفضوا بـ 400 أي فترة بتبدأ قبل `STORE_START_DATE` (`2026-05-01`). البيانات المجمّعة — `boxes`/`rows`/`warnings` + `orderBoxes`/`orderRows`/`orderWarnings`. كل صف في `rows` و`orderRows` فيه كمان `prov` (محافظة الشحن) و`zone` (`custom.zone`) — تاب المحافظات بيتحسب منهم (v3.7.0) — و`reason`/`reasonField` (سبب الإلغاء/المرتجع ومصدره) — تاب الإلغاءات والمرتجعات بيتحسب منهم (v3.8.0). محتاج `dateFrom` و `dateTo`. الواجهة بتناديه **مرة لكل شهر بالتسلسل** (30-08-2026) وبتحسب كل الأرقام من `rows`/`orderRows` — الملخّصات (`boxes`/`orderBoxes`) بتوصف الـ chunk كامل فمش بتتعرض مباشرة |
 | `get_meta` | GET | ميتاداتا الكاش لفترة (`lastUpdated` + `count`). محتاج `dateFrom` و `dateTo`. **وظيفتان:** عرض عمر البيانات، و**probe** بيقول أنهي شهور متكاشة قبل التحميل — الاتنين قراءة KV بحتة، ممنوع يلمس شوبيفاي |
 | `clear_cache` | GET | يمسح كاش فترة واحدة، أو الكاش كله لو الفترة مش متبعتة |
-| `diag` | GET | فحص ذاتي بدون كتابة — متغيّرات/bindings/صلاحيات شوبيفاي/D1/KV (30-08-2026) + **قراءة `shippingAddress.province` و`custom.zone` على أوردر حقيقي** (01-09-2026 · v3.7.0) + **قراءة `custom.cancel_manual_reason` و`custom.return_manual_reason`** (03-09-2026 · v3.8.0) — الحقل الوحيد اللي بيرجع `null` بصمت لو صلاحية بيانات العملاء المحمية ناقصة |
+| `diag` | GET | فحص ذاتي بدون كتابة — متغيّرات/bindings/صلاحيات شوبيفاي/D1/KV (30-08-2026) + **`تطبيق شوبيفاي (Custom App)` و`شوبيفاي API version` (المطلوب · الفعلي من هيدر `X-Shopify-API-Version`) + `throttleStatus` و`actualQueryCost` سطرين معلومة** (28-12-2026 · v3.10.0) + **قراءة `shippingAddress.province` و`custom.zone` على أوردر حقيقي** (01-09-2026 · v3.7.0) + **قراءة `custom.cancel_manual_reason` و`custom.return_manual_reason`** (03-09-2026 · v3.8.0) — الحقل الوحيد اللي بيرجع `null` بصمت لو صلاحية بيانات العملاء المحمية ناقصة |
 | `get_config` | GET | يرجّع `WORKER_VERSION` + `CACHE_VERSION` + `storeStartDate` — للمقارنة مع نسخة الواجهة وحدّها (30-08-2026 · 31-08-2026) |
 
 > **مفيش `get_logs` في الأداة دي** — بتكتب في D1 بس، مبتقراش السجل.
@@ -121,6 +121,16 @@ CACHE_VERSION v14 · MAX_CACHE_BYTES 24MB
 > التفاصيل والدليل → `docs/performance-dashboard-data-contract-v2.1.0.md` §6.
 
 ## قرارات معتمدة
+
+- **🆕 مواءمة `worker-builder` v3.7.0 → v4.6.1 — 28-12-2026 (`index.js` v3.10.0).** صفر تغيير في
+  الحساب والكاش (`CACHE_VERSION` فضل v14) ولا في `MIN_WORKER_VERSION`:
+  (١) حارس `WORKER_SECRET` الغايب قبل فحص الـ Bearer → `500 { ok:false, step:'env' }` بدل قبول
+  `Bearer undefined` (Step 8). (٢) `getAccessToken` بـ `OAUTH_MAX_ATTEMPTS = 3` + backoff على 429/5xx/فشل
+  شبكة، و4xx فشل فوري — نفس كاش التوكن ونفس خطأ `step:'oauth'` (⑯ ②). (٣) `shopifyGQL` بيلقط
+  `extensions.cost` (⑮)، و`diag` فيه `throttleStatus`/`actualQueryCost` صفين معلومة (`ok:true` زي باقي
+  الصفوف المعلوماتية — الواجهة بتعرض `c.ok ? ✅ : ❌`). (٤) ثابت واحد `SHOPIFY_API_VERSION` لـ `shopifyGQL`
+  و`diag` + صفين `تطبيق شوبيفاي (Custom App)` و`شوبيفاي API version` بنفس شكل `{ check, ok, detail }`.
+  (٥) `check-log-values.mjs` → v3.2.
 
 - **🆕 ترقية Shopify Admin API `2026-01` → `2026-10` — 27-12-2026 (`index.js` v3.9.0).**
   تغييرين: URL الـ GraphQL في `shopifyGQL` (commit الإصدار) + قبله commit إصلاح منفصل (يتنشر ويتختبر على
@@ -1396,6 +1406,6 @@ git show 30ce4b2:Index.html
 - **تعليق في `wrangler.toml`** فيه نقطتين `..` بدل نقطة — تجميلي بحت، متلمسش الملف
   عشانه لوحده.
 
-آخر تحديث: 03-09-2026
+آخر تحديث: 28-12-2026 — Worker v3.10.0: مواءمة worker-builder v4.6.1 (حارس السر الغايب · OAuth بـ retry · تكلفة الاستعلام وسطرين شوبيفاي في diag · التشيك v3.2) — صفر تغيير في الأرقام والكاش
 
 </div>
