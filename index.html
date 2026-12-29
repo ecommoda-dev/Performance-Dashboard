@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<!-- skills: html-builder v10.7.0 · dashboard-builder v3.3.0 · order-lifecycle v1.2.0 · constants v1.4.3 — 28-12-2026 -->
+<!-- skills: html-builder v10.7.0 · dashboard-builder v3.3.0 (+ مؤشر الطزاجة وحالة الفشل: dashboard v4.2.0 / html v10.9.0) · order-lifecycle v1.2.0 · constants v1.4.3 — 29-12-2026 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة الأداء — EcomModa</title>
@@ -71,6 +71,8 @@
     --slate-light:    #94a3b8;   /* «غير محدد» */
     --radius:         14px;
     --radius-sm:      8px;
+    --age:            #4b5563;   /* مرحلة عمر البيانات — بتتبدّل بكلاس age-* */
+    --age-dark:       #4b5563;
     --shadow:         0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
     /* Tier L — KPI cards + رسوم بيانية + جدول تفصيلي (dashboard-builder) */
     --container-max:  1400px;
@@ -287,9 +289,16 @@
      monthly-chunk-loading.md §6. ── */
   .freshness { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted);
     flex-wrap: wrap; padding-top: 10px; margin-top: 4px; border-top: 1px dashed var(--border); flex-basis: 100%; }
-  .freshness-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; flex-shrink: 0; }
-  .freshness-dot.loading { background: var(--amber); animation: pulse 1s infinite; }
-  .freshness-dot.error { background: var(--red); }
+  /* سلّم العمر = سلّم وحدة «آخر تحديث» في طوابير الهبّين بالحرف (`.eco-fresh-unit.age-*`):
+     < ٥ د أخضر · < ١٥ د أزرق · < ساعة كهرماني · ساعة فأكتر أحمر · بلا بيانات رمادي. */
+  .freshness.age-none,  .fm-chip.age-none  { --age: var(--text-muted); --age-dark: var(--text-muted); }
+  .freshness.age-fresh, .fm-chip.age-fresh { --age: var(--green);  --age-dark: var(--green-dark); }
+  .freshness.age-ok,    .fm-chip.age-ok    { --age: var(--accent); --age-dark: var(--accent-dark); }
+  .freshness.age-warn,  .fm-chip.age-warn  { --age: var(--amber);  --age-dark: var(--amber-dark); }
+  .freshness.age-stale, .fm-chip.age-stale { --age: var(--red);    --age-dark: var(--red-dark); }
+  .freshness-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--age); display: inline-block; flex-shrink: 0; }
+  .freshness-dot.loading { background: var(--accent); animation: pulse 1s infinite; }
+  .freshness-text { color: var(--age-dark); font-weight: 700; }
   @keyframes pulse { 50% { opacity: .3; } }
 
   .refresh-btn {
@@ -303,6 +312,13 @@
   .refresh-btn.alt { font-weight: 500; color: var(--text-muted); }
   .refresh-btn .ico { display: inline-block; }
   .refresh-btn.refreshing .ico { animation: hbtn-spin .7s linear infinite; }
+  /* زرار التحديث الأساسي بلون مرحلة العمر — زي زرار الوحدة في الطوابير */
+  .freshness .refresh-btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .freshness.age-fresh .refresh-btn.main, .freshness.age-ok .refresh-btn.main,
+  .freshness.age-warn .refresh-btn.main,  .freshness.age-stale .refresh-btn.main { background: var(--age); border-color: var(--age); }
+  .freshness .refresh-btn.main:hover:not(:disabled) { filter: brightness(.92); }
+  .freshness .refresh-btn.main:disabled { opacity: 1; cursor: wait; background: var(--surface); color: var(--accent-dark); border: 1.5px dashed var(--accent); }
+  .fail-banner { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--red-light); border: 1px solid var(--red-border); color: var(--red-dark); font-size: 12.5px; font-weight: 700; line-height: 1.7; }
 
   /* سطر «طزاجة كل شهر» — إلزامي مع مؤشر أقدم شهر (monthly-chunk-loading.md §6):
      الرقم الواحد فوق بيعرض أقدم شهر، والسطر ده بيفكّه لكل شهر عشان اللي لسه
@@ -312,8 +328,8 @@
   .fm-label { font-size: 10.5px; font-weight: 700; color: var(--text-secondary); }
   .fm-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; padding: 2px 8px;
     border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); white-space: nowrap; }
-  .fm-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-  .fm-age { font-family: var(--font-mono); font-weight: 700; }
+  .fm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--age); display: inline-block; flex-shrink: 0; }
+  .fm-age { font-family: var(--font-mono); font-weight: 700; color: var(--age-dark); }
 
   /* ── مربعات الشهور — أول عنصر في صف الفلتر الموحّد (نفس تصميم LCC، 02-09-2026).
      الأحدث أولاً: في RTL أول عنصر في الـ DOM بيظهر أقصى اليمين. ── */
@@ -1249,10 +1265,10 @@
     <!-- مؤشر الطزاجة وزرارا التحديث — نفس الصف ونفس الحاوية (إلزامي:
          dashboard-ui-patterns.md §1) + سطر طزاجة كل شهر تحتهم
          (monthly-chunk-loading.md §6/§8). -->
-    <div class="freshness" id="freshnessBar">
+    <div class="freshness age-none" id="freshnessBar">
       <span class="freshness-dot loading"></span>
-      <span class="freshness-text">جاري التحميل…</span>
-      <button class="refresh-btn" id="refreshBtn" onclick="refreshData()"
+      <span class="freshness-text">في انتظار التحديث...</span>
+      <button class="refresh-btn main" id="refreshBtn" onclick="refreshData()"
               title="بيسحب الشهر اللي لسه بيتغيّر من شوبيفاي — باقي شهور الفترة بتيجي من الكاش">
         <span class="ico">↺</span> <span id="refreshBtnLabel">تحديث الشهر الحالي</span></button>
       <button class="refresh-btn alt" id="refreshAllBtn" onclick="refreshAllData()" style="display:none;"
@@ -1387,7 +1403,16 @@
     <div class="eco-modal-hdr"><span>📋 سجل التحديثات</span><button class="modal-close-x" onclick="closeChangelog()">✕</button></div>
     <div class="eco-modal-body">
       <div class="cl-version-block">
-        <div class="cl-version-row"><span class="cl-ver-badge" id="clLatestVerBadge"></span><span class="cl-ver-date">28-12-2026</span></div>
+        <div class="cl-version-row"><span class="cl-ver-badge" id="clLatestVerBadge"></span><span class="cl-ver-date">29-12-2026</span></div>
+        <ul class="cl-items">
+          <li class="cl-item"><span class="cl-tag change">تغيير</span><span><b>ألوان «آخر تحديث» بقت زي طوابير المراكز بالظبط</b> — أقل من ٥ دقايق أخضر · أقل من ١٥ أزرق · أقل من ساعة كهرماني · ساعة فأكتر أحمر. زرار «تحديث» بياخد نفس اللون، ومربعات طزاجة الشهور كمان. (كان الأخضر لحد ساعة والأحمر بعد ٦ ساعات.)</span></li>
+          <li class="cl-item"><span class="cl-tag change">تغيير</span><span><b>لو التحديث فشل، الأرقام بتفضل معروضة بعمرها</b> وفوقها بانر أحمر بسبب الفشل. لو غيّرت الفترة والتحميل فشل، مفيش أرقام بتتعرض (عشان ماتقراش أرقام فترة تانية).</span></li>
+          <li class="cl-item"><span class="cl-tag fix">إصلاح</span><span><b>نص الفشل مابقاش بيطلع بلون أخضر</b>، وصياغة المدة اتظبطت («منذ 9 دقايق» · «منذ ساعة»).</span></li>
+          <li class="cl-item"><span class="cl-tag change">تغيير</span><span>قبل أول تحميل ناجح الشريط بيقول <b>«في انتظار التحديث...»</b>.</span></li>
+        </ul>
+      </div>
+      <div class="cl-version-block">
+        <div class="cl-version-row"><span class="cl-ver-badge old">v3.22.0</span><span class="cl-ver-date">28-12-2026</span></div>
         <ul class="cl-items">
           <li class="cl-item"><span class="cl-tag fix">إصلاح</span><span><b>التوقيت بقى بتوقيت القاهرة الفعلي صيفًا وشتاءً</b> — الحساب كان بإزاحة ثابتة <b>+3 ساعات</b>، ومن نهاية التوقيت الصيفي (29-10-2026) بقى بيغلط ساعة: أوردرات آخر ساعة في اليوم (١١ بالليل لـ ١٢) كانت بتتحسب على اليوم اللي بعده، فأطراف الفترة وعمود الوقت في جداول التفاصيل كانوا بيتأثروا. دلوقتي الحساب بـ <code>Africa/Cairo</code> نفسها (<code>cairoParts</code>). ⚠️ صفر تغيير في الـ Worker أو الكاش.</span></li>
           <li class="cl-item"><span class="cl-tag fix">إصلاح</span><span><b>نافذة الإعدادات مابقتش بتخرج برّه الشاشة</b> — نتيجة الفحص الطويلة كانت بتطوّل النافذة لحد ما العنوان و✕ و«حفظ» يختفوا. دلوقتي الهيدر والفوتر ثابتين والجسم بس بيتمرر.</span></li>
@@ -1813,6 +1838,7 @@
             <li>فترة قصيرة (شهر أو أقل) شهرها مش متكاش أصلاً بتتسحب <b>بحدودها هي</b> بدل شهر كامل — مفيش سحب ٣٠ يوم عشان تعرض يوم.</li>
             <li>زرار <b>"تحديث الشهر الحالي"</b> بيسحب الشهر اللي لسه بيتغيّر بس (أو أحدث شهر لو الفترة كلها في الماضي). زرار <b>"تحديث كل الشهور"</b> بيسحب الفترة كلها من الأول ومعاه تأكيد.</li>
             <li>مؤشر آخر تحديث بيعرض <b>أقدم</b> شهر في الفترة، وتحته سطر بيفكّ الرقم لكل شهر على حدة.</li>
+            <li>لونه: أقل من ٥ دقايق أخضر · أقل من ١٥ أزرق · أقل من ساعة كهرماني · ساعة فأكتر أحمر. ولو التحديث فشل، الأرقام القديمة بتفضل معروضة وفوقها بانر بالسبب.</li>
             <li>لو أي أوردر فيه أكتر من 25 سطر، أو أي شهر فشل، <b>التحميل كله بيفشل</b> برسالة بتسمّي الشهر ومفيش أي رقم بيتعرض — مفيش أرقام ناقصة بصمت.</li>
             <li>الضغط على أي مربع بيفتح قسم التفاصيل تحت من نفس البيانات المحمّلة (rows[]).</li>
             <li>مفتاح "طريقة العرض" بيبدّل عرض المربعات فوق بين القيمة وعدد القطع فوراً من نفس البيانات المحمّلة — من غير أي إعادة تحميل.</li>
@@ -1991,6 +2017,9 @@ JS بيقرا التوكن مش بيكتبه         │ HTML   │ §SHELL-JS  
 مهلة نداء الـ Worker                │ HTML   │ §CONFIG    │ apiRequest (API_TIMEOUT_MS + AbortController)
 خروج تلقائي لعدم النشاط (60 د)     │ HTML   │ §IDLE-JS   │ idleStart / idleTick / performLogout (#52)
 اختيار سريع في شاشة الدخول         │ HTML   │ §AUTH-JS   │ renderQuickPick / saveRecentUser (#58 · #59)
+── v3.23.0 — ألوان وسلوك «آخر تحديث» زي الطوابير (29-12-2026) ──
+سلّم العمر (٥ · ١٥ · ٦٠ دقيقة)     │ HTML   │ §DASH-JS   │ ageLevel / setFreshness (.age-*)
+فشل تحديث نفس الفترة              │ HTML   │ §DASH-JS   │ handleLoadError → setLoadState('stale')
 ──────────────────────────────────────────────────────────────
 
 KEY VARIABLES (HTML)
@@ -2356,7 +2385,7 @@ const LS_SECRET    = 'perfdash_worker_secret';
 // مفاتيح localStorage قديمة من قبل #28 — بتتمسح مرة واحدة عشان ماتفضلش قيمة
 // ميتة يحاول حد يفسّرها بعدين على إنها الرابط الفعّال.
 ['perfdash_worker_url', 'admin_worker_url'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
-const TOOL_VERSION = 'v3.22.0';
+const TOOL_VERSION = 'v3.23.0';
 // ─── §CONFIG::MIN_WORKER_VERSION (html-builder v4.0.0 · Standards #29) ───
 // **أقل** نسخة Worker الواجهة دي بتشتغل معاها — مش النسخة اللي اتكتبت عليها.
 // 🔴 v3.8.0: النمط القديم (EXPECTED_WORKER_VERSION + تطابق حرفي) كان بيقارن
@@ -2762,6 +2791,11 @@ const state = {
   ordersScanned: 0,
   candidatesFetched: 0,
   meta: { lastUpdated: null, source: null },
+  // الفترة اللي أرقامها على الشاشة + نسخة chunks وقت ما نجحت — فشل تحديث نفس الفترة
+  // بيرجّعهم (handleLoadError)
+  loadedKey: null,
+  loadedChunks: [],
+  loadedPrevChunks: [],
   viewState: 'loading',
   lastError: null,
   viewMode: 'value',          // 'value' | 'qty' — v1.4.0
@@ -3393,7 +3427,7 @@ function planChunks(range, metaByKey) {
 // فبالتسلسل (loadData تحت).
 async function probeAndLoad() {
   if (!isConfigured()) {
-    state.viewState = 'error';
+    state.viewState = 'error'; state.loadedKey = null;
     state.lastError = { message: 'محتاج تظبط WORKER SECRET من ⚙️ الإعدادات' };
     setLoadState('error', state.lastError); renderShell(); return;
   }
@@ -3438,10 +3472,32 @@ async function probeAndLoad() {
     if (missing.length <= GATE_MIN_MISSING_MONTHS) { await loadData({ mode: 'cache' }); return; }
     setLoadState('prompt', missing);
   } catch (e) {
-    console.error(e);
-    state.viewState = 'error'; state.lastError = e;
-    setLoadState('error', e); renderShell();
+    handleLoadError(e);
   }
+}
+
+// ─── §DASH-JS::handleLoadError — نفس سلوك طوابير الهبّين ───
+// فشل تحديث **نفس الفترة المعروضة**: الأرقام القديمة بتفضل بعمرها وفوقها بانر فشل.
+// فترة تانية (أو أول تحميل): مفيش أرقام — أرقام فترة غير المختارة رقم غلط شكله سليم.
+const rangeKey = r => `${r.from}:${r.to}`;
+function handleLoadError(e) {
+  console.error(e);
+  state.lastError = e;
+  if (state.loadedKey && state.loadedKey === rangeKey(state.range)) {
+    // الـ chunks اتعدّلت أثناء المحاولة — نرجّع أعمار البيانات اللي على الشاشة فعلًا
+    state.chunks     = state.loadedChunks.map(c => ({ ...c }));
+    state.prevChunks = state.loadedPrevChunks.map(c => ({ ...c }));
+    state.viewState  = 'ready';
+    setLoadState('stale', e);
+    renderFreshness(state.meta.lastUpdated, state.meta.source);
+  } else {
+    state.loadedKey = null;
+    state.rows = []; state.prevRows = []; state.orderRows = []; state.prevOrderRows = [];
+    state.viewState = 'error';
+    setLoadState('error', e);
+    renderShell();
+  }
+  showToast(e.message || 'فشل التحديث', 'error', 6000);
 }
 
 // ─── §DASH-JS::loadData — مصدرا التحديث الوحيدان: الزرار أو تغيير الفترة ───
@@ -3451,7 +3507,7 @@ async function probeAndLoad() {
 async function loadData({ mode }) {
   if (state.loading) return;
   if (!currentEmployee) return;
-  state.loading = true; setRefreshBusy(true);
+  state.loading = true; setRefreshBusy(true); setFreshnessLoading();
 
   const cur  = state.range;
   const prev = getPreviousRange(cur);
@@ -3535,16 +3591,13 @@ async function loadData({ mode }) {
     };
     state.viewState = 'ready';
     state.lastError = null;
+    state.loadedKey        = rangeKey(cur);
+    state.loadedChunks     = state.chunks.map(c => ({ ...c }));
+    state.loadedPrevChunks = state.prevChunks.map(c => ({ ...c }));
     setLoadState('ready');
     renderShell();
   } catch (e) {
-    // ممنوع تفضل أرقام قديمة على الشاشة تحت بانر خطأ — سكرين شوت ليها مش
-    // فارق عن شاشة شغّالة.
-    console.error(e);
-    state.rows = []; state.prevRows = []; state.orderRows = []; state.prevOrderRows = [];
-    state.viewState = 'error'; state.lastError = e;
-    setLoadState('error', e);
-    renderShell();
+    handleLoadError(e);
   } finally {
     state.loading = false; setRefreshBusy(false);
   }
@@ -3573,15 +3626,20 @@ async function onRangeApplied() {
 }
 
 // ─── §DASH-JS::setLoadState — التقدّم/البوابة/الخطأ ───
-// حالة غير 'ready' بتخفي المحتوى بالكامل: شاشة لسه فيها أرقام قديمة تحت بانر
-// خطأ مش فارقة عن شاشة شغّالة عند أول نظرة.
+// 'stale' (فشل تحديث نفس الفترة) بتسيب المحتوى ظاهر وفوقه بانر — زي الطوابير.
+// باقي الحالات غير 'ready' بتخفي المحتوى بالكامل.
 function setLoadState(kind, payload, progress) {
   const area = document.getElementById('stateArea');
   const body = document.getElementById('dashboardBody');
-  if (body) body.style.display = (kind === 'ready') ? '' : 'none';
+  if (body) body.style.display = (kind === 'ready' || kind === 'stale') ? '' : 'none';
   if (!area) return;
 
   if (kind === 'ready') { area.innerHTML = ''; return; }
+
+  if (kind === 'stale') {
+    area.innerHTML = `<div class="fail-banner" role="alert">⚠️ تعذّر تحديث البيانات — ${esc(payload?.message || 'خطأ غير معروف')}<br>الأرقام المعروضة من آخر تحديث ناجح.</div>`;
+    return;
+  }
 
   if (kind === 'loading') {
     const p = progress || null;
@@ -3600,11 +3658,7 @@ function setLoadState(kind, payload, progress) {
   if (kind === 'prompt') {
     // البوابة مش تحميل — الشريط لازم يقول الحقيقة (مستني المستخدم) بدل ما
     // يفضل على "جاري التحميل…" وهو واقف.
-    const fbar = document.getElementById('freshnessBar');
-    fbar.querySelector('.freshness-dot').className = 'freshness-dot';
-    fbar.querySelector('.freshness-dot').style.background = 'var(--text-muted)';
-    fbar.querySelector('.freshness-text').textContent = 'مستني تأكيد التحميل';
-    fbar.querySelector('.freshness-text').style.color = 'var(--text-muted)';
+    setFreshness('none', 'مستني تأكيد التحميل');
     const missing = payload || [];
     area.innerHTML = `<div class="state-card">
       <div class="state-title">فيه شهور لسه ما اتحمّلتش</div>
@@ -3621,8 +3675,8 @@ function setLoadState(kind, payload, progress) {
 
   if (kind === 'error') {
     const e = payload || {};
-    document.querySelector('#freshnessBar .freshness-dot').className = 'freshness-dot error';
-    document.querySelector('#freshnessBar .freshness-text').textContent = 'فشل التحميل';
+    setFreshness('none', 'في انتظار التحديث...');
+    renderFreshnessMonths();
     area.innerHTML = `<div class="state-card error-state">
       <div class="error-title">⚠️ فشل تحميل البيانات</div>
       <div class="error-msg">${esc(e.message || 'خطأ غير معروف')}</div>
@@ -3639,23 +3693,32 @@ function setLoadState(kind, payload, progress) {
 // `source` بيوصف النداء اللي جاب الداتا بس — مش حالة محفوظة. كل render بيحسب
 // العمر من lastUpdated؛ source === 'shopify' بيوسّع نافذة "دلوقتي" للـ render
 // اللي بعد الجلب مباشرة، وممنوع يعمل return مبكّر يتخطى حساب العمر.
+// سلّم العمر ونص المدة = `agoInfo` / `arMin` / `arHour` في `shared/core.js` بتاع الهبّين.
+// ⚠️ أي تغيير في العتبات هناك يتعمل هنا وفي كلاسات `.age-*` فوق في نفس التسليم.
+function arMin(n)  { return n <= 0 ? 'أقل من دقيقة' : n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? `${n} دقايق` : `${n} دقيقة`; }
+function arHour(n) { return n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : n <= 10 ? `${n} ساعات` : `${n} ساعة`; }
+function ageMins(iso) { return Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000)); }
+function ageLevel(mins) { return mins < 5 ? 'fresh' : mins < 15 ? 'ok' : mins < 60 ? 'warn' : 'stale'; }
 function freshnessState(lastUpdated, source) {
-  if (!lastUpdated) return { colour: null, label: '—' };
-  const mins = Math.floor((Date.now() - new Date(lastUpdated)) / 60000);
-  if (source === 'shopify' && mins < 1) return { colour: 'var(--green)', label: 'بيانات لحظية — تم التحديث الآن' };
-  if (mins < 60)  return { colour: 'var(--green)', label: `آخر تحديث: من ${fmtInt(mins)} دقيقة` };
-  if (mins < 360) return { colour: 'var(--amber)', label: `آخر تحديث: من ${fmtInt(Math.floor(mins/60))} ساعات` };
-  return { colour: 'var(--red)', label: 'البيانات قديمة — اضغط تحديث' };
+  if (!lastUpdated) return { level: 'none', label: 'في انتظار التحديث...' };
+  const mins = ageMins(lastUpdated);
+  const level = ageLevel(mins);
+  if (source === 'shopify' && mins < 1) return { level, label: 'بيانات لحظية — تم التحديث الآن' };
+  if (mins < 1)  return { level, label: 'آخر تحديث منذ لحظات' };
+  if (mins < 60) return { level, label: `آخر تحديث منذ ${arMin(mins)}` };
+  return { level, label: `آخر تحديث منذ ${arHour(Math.floor(mins / 60))} — الرقم قديم، حدّث` };
+}
+// المكان الوحيد اللي بيكتب لون ونص الشريط — بالكلاس بس، بلا style على العنصر
+function setFreshness(level, label) {
+  const bar = document.getElementById('freshnessBar');
+  bar.classList.remove('age-none', 'age-fresh', 'age-ok', 'age-warn', 'age-stale');
+  bar.classList.add('age-' + level);
+  bar.querySelector('.freshness-dot').classList.remove('loading');
+  bar.querySelector('.freshness-text').textContent = label;
 }
 function renderFreshness(lastUpdated, source) {
-  const bar  = document.getElementById('freshnessBar');
-  const dot  = bar.querySelector('.freshness-dot');
-  const text = bar.querySelector('.freshness-text');
-  dot.classList.remove('loading', 'error');
-  const { colour, label } = freshnessState(lastUpdated, source);
-  if (colour) dot.style.background = colour;
-  text.textContent = label;
-  if (colour) text.style.color = colour;
+  const { level, label } = freshnessState(lastUpdated, source);
+  setFreshness(level, label);
   renderFreshnessMonths();
 }
 
@@ -3670,21 +3733,18 @@ function renderFreshnessMonths() {
   if (chunks.length < 2 || state.viewState !== 'ready') { el.innerHTML = ''; return; }
   el.innerHTML = '<span class="fm-label">طزاجة كل شهر:</span>' + chunks.map(c => {
     const title = `${esc(c.from)} → ${esc(c.to)}${c.count != null ? ` · ${fmtInt(c.count)} أوردر` : ''}`;
-    if (!c.lastUpdated) return `<span class="fm-chip" title="${title}"><span class="fm-dot" style="background:var(--text-muted)"></span>${esc(chunkLabel(c))} · —</span>`;
-    const mins   = Math.floor((Date.now() - new Date(c.lastUpdated)) / 60000);
-    const colour = mins < 60 ? 'var(--green)' : mins < 360 ? 'var(--amber)' : 'var(--red)';
-    const age    = mins < 1 ? 'دلوقتي' : mins < 60 ? `${fmtInt(mins)} د` : `${fmtInt(Math.floor(mins / 60))} س`;
-    return `<span class="fm-chip" title="${title}"><span class="fm-dot" style="background:${colour}"></span>${esc(chunkLabel(c))} · <span class="fm-age">${esc(age)}</span>${c.isOpen ? ' 🔄' : ''}</span>`;
+    if (!c.lastUpdated) return `<span class="fm-chip age-none" title="${title}"><span class="fm-dot"></span>${esc(chunkLabel(c))} · —</span>`;
+    const mins = ageMins(c.lastUpdated);
+    const age  = mins < 1 ? 'دلوقتي' : mins < 60 ? `${fmtInt(mins)} د` : `${fmtInt(Math.floor(mins / 60))} س`;
+    return `<span class="fm-chip age-${ageLevel(mins)}" title="${title}"><span class="fm-dot"></span>${esc(chunkLabel(c))} · <span class="fm-age">${esc(age)}</span>${c.isOpen ? ' 🔄' : ''}</span>`;
   }).join('');
 }
 // إعادة رسم العمر كل 60 ثانية — بنفس lastUpdated/source، أبداً مش بيبعت fetch جديد
 setInterval(() => { if (state.viewState === 'ready') renderFreshness(state.meta.lastUpdated, state.meta.source); }, 60000);
 
 function setFreshnessLoading() {
-  const bar = document.getElementById('freshnessBar');
-  bar.querySelector('.freshness-dot').className = 'freshness-dot loading';
-  bar.querySelector('.freshness-text').textContent = 'جاري التحميل…';
-  bar.querySelector('.freshness-text').style.color = '';
+  setFreshness('none', 'جاري التحديث…');
+  document.querySelector('#freshnessBar .freshness-dot').classList.add('loading');
   const months = document.getElementById('freshnessMonths');
   if (months) months.innerHTML = '';
 }
@@ -7546,6 +7606,7 @@ function performLogout(reason) {
   state.viewState = 'loading';
   state.rows = []; state.prevRows = []; state.orderRows = []; state.prevOrderRows = [];
   state.chunks = null; state.prevChunks = null;
+  state.loadedKey = null;
   renderShell();
   setFreshnessLoading();
   setLoadState('loading', 'سجّل دخولك عشان البيانات تتحمّل…');
